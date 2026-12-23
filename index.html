@@ -64,6 +64,30 @@ main.sub>:not(nav):not(.on){display:none!important}
 #hist{position:fixed;right:.6rem;bottom:calc(env(safe-area-inset-bottom,0px) + .6rem);width:5.5rem;max-height:28vh;overflow:auto;background:#070d2080;border-radius:.9rem;padding:.5rem;font-size:.75rem;text-align:center}
 #hist ol{list-style:none;margin:.3rem 0 0;padding:0;font-size:1rem}
 #hist li{margin:0;overflow-wrap:anywhere}
+.range[hidden]{display:none}
+.modes button{border:2px solid transparent}
+.modes button[aria-pressed="false"]{background:transparent;border-color:#f9bbd3;color:#f9bbd3}
+#wheel.dino span{inset:auto;left:50%;top:3%;height:47%;width:1em;margin-left:-.5em;padding:0;writing-mode:vertical-rl;transform-origin:50% 100%;text-align:start;font-size:clamp(.38rem,1.7vw,.55rem);line-height:1;white-space:nowrap}
+#filter{border:2px solid #f9bbd3;border-radius:.9rem;margin:1rem 0 9rem;padding:.6rem;font-size:.8rem;min-width:0}
+#filter label{display:block;padding:.25rem 0;cursor:pointer;overflow-wrap:anywhere}
+#filter .head{font-weight:800;font-size:1rem;color:#f9bbd3}
+#filter .sub{font-weight:800;margin-top:.3rem}
+#filter .one{padding-left:1rem}
+#filter input{accent-color:#f9bbd3}
+#pop span{font-size:clamp(1.6rem,8vw,5rem)}
+#hist{width:9.5rem}
+@media(max-width:600px){.row{flex-direction:column}.row .wheel{flex:none;width:100%}.modes{flex-direction:row;flex-wrap:wrap;justify-content:center}}
+@media(min-width:1100px){
+main:has(#rand.on){max-width:none;margin:0;padding-left:1.5rem;padding-right:11rem}
+.cols{display:flex;gap:2rem;align-items:flex-start}
+.play{flex:none;width:25rem}
+.row .wheel{flex:none;width:17rem}
+#filter:not([hidden]){flex:1;margin:0;display:grid;grid-template-columns:1fr 1fr;gap:0 1rem;align-content:start}
+#filter p{grid-column:1/-1}
+}
+button,.side a,.home{transition:filter .15s,box-shadow .15s}
+@media(hover:hover){button:not(#pop):not(:disabled):hover,.side .open:hover,.side #join:hover,.home:hover{filter:brightness(1.1);box-shadow:0 0 .8rem #f9bbd3aa}}
+#spin{border-radius:.9rem}
 </style>
 </head>
 <body>
@@ -86,19 +110,25 @@ main.sub>:not(nav):not(.on){display:none!important}
 </nav>
 <div id="rand" class="page">
 <h2>Колесо фортуны</h2>
+<div class="cols">
+<div class="play">
 <div class="row">
 <div class="wheel"><i></i><div id="wheel"></div></div>
-<div class="modes"><button class="close" aria-pressed="true">Числа</button></div>
+<div class="modes"><button class="close" id="mNum" aria-pressed="true">Числа</button><button class="close" id="mDino" aria-pressed="false">Динозавры</button></div>
 </div>
 <div class="range"><label>От <input id="min" type="number" value="1" step="1"></label><label>До <input id="max" type="number" value="10" step="1"></label></div>
 <div class="t" id="res" role="status" style="text-align:center"></div>
 <p style="text-align:center"><button class="close" id="spin">Крутить</button></p>
+</div>
+<fieldset id="filter" hidden><legend>Кто участвует</legend><p>Снимите галочку, чтобы исключить категорию или одного динозавра.</p></fieldset>
+</div>
 <aside id="hist" hidden><b>История</b><ol reversed></ol></aside>
 </div>
 <div id="ideas" class="page">
 <h2>Идеи</h2>
-<p>Есть идея для ивента? Напишите её нам в Discord: название, какие динозавры участвуют и в чём суть.</p>
-<p><a href="https://discord.gg/teh3CAyZJ" target="_blank" rel="noopener" style="color:#f9bbd3">Предложить идею в Discord</a></p>
+<p>Есть идея для ивента? Напишите её здесь и нажмите «Отправить».</p>
+<iframe src="https://docs.google.com/forms/d/e/1FAIpQLSdE9xcYKoXikKNbOiuY1aZJLlCwKm2ukPzhf1tFynxBscYHXA/viewform?embedded=true" title="Форма идей" loading="lazy" style="width:100%;height:46rem;border:0;border-radius:.9rem;background:#fff"></iframe>
+<p><a href="https://docs.google.com/forms/d/e/1FAIpQLSdE9xcYKoXikKNbOiuY1aZJLlCwKm2ukPzhf1tFynxBscYHXA/viewform" target="_blank" rel="noopener" style="color:#f9bbd3">Если форма не видна, откройте её в новой вкладке</a></p>
 </div>
 <div id="sched" class="page">
 
@@ -141,27 +171,83 @@ function range(){
   const ok = $("min").value !== "" && $("max").value !== "" && Number.isSafeInteger(a) && Number.isSafeInteger(b) && a <= b && Number.isSafeInteger(b - a + 1);
   return ok ? [a, b - a + 1] : null;
 }
+const DINOS = [
+["Хищники",[
+["Выживание","Аллозавр,Карнотавр,Цератозавр,Дилофозавр,Гиганотозавр,Сухомим,Тираннозавр,Ютараптор"],
+["Прогрессия","Акрокантозавр,Альбертозавр,Австрораптор,Барионикс,Герреразавр,Спинозавр,Велоцираптор"]]],
+["Травоядные",[
+["Выживание","Диаблоцератопс,Дриозавр,Галлимим,Майазавра,Пахицефалозавр,Паразауролоф,Трицератопс"],
+["Прогрессия","Анкилозавр,Авацератопс,Камаразавр,Ородромеус,Пситтакозавр,Пуэртазавр,Шантунгозавр,Стегозавр,Теризинозавр"]]]
+];
+let mode = "num";
+function box(parent, text, cls){
+  const l = document.createElement("label"), c = document.createElement("input");
+  l.className = cls; c.type = "checkbox"; c.checked = true; l.append(c, " " + text); parent.append(l);
+  return c;
+}
+DINOS.forEach(([type, groups]) => {
+  const t = document.createElement("div"); t.className = "type"; $("filter").append(t);
+  box(t, type, "head");
+  groups.forEach(([name, list]) => {
+    const g = document.createElement("div"); g.className = "group"; t.append(g);
+    box(g, name, "sub");
+    list.split(",").forEach(d => { box(g, d, "one").value = d; });
+  });
+});
+function sync(){
+  document.querySelectorAll("#filter .group, #filter .type").forEach(g => {
+    const head = g.querySelector("input"), all = [...g.querySelectorAll(".one input")], n = all.filter(c => c.checked).length;
+    head.checked = n === all.length; head.indeterminate = n > 0 && n < all.length;
+  });
+}
+$("filter").onchange = e => {
+  const l = e.target.parentElement;
+  if(l.className !== "one") l.parentElement.querySelectorAll("input").forEach(c => c.checked = e.target.checked);
+  sync(); build();
+};
+function items(){
+  if(mode === "dino"){
+    const a = [...document.querySelectorAll("#filter .one input:checked")].map(c => c.value);
+    return a.length ? {n:a.length, max:31, at:i => a[i]} : null;
+  }
+  const r = range();
+  return r ? {n:r[1], max:24, at:i => r[0] + i} : null;
+}
+function lock(on){
+  ["spin","min","max","filter","mNum","mDino"].forEach(id => $(id).disabled = on);
+  $("filter").querySelectorAll("input").forEach(c => c.disabled = on);
+}
+function setMode(m){
+  if(busy) return;
+  mode = m;
+  $("mNum").setAttribute("aria-pressed", m === "num"); $("mDino").setAttribute("aria-pressed", m === "dino");
+  document.querySelector(".range").hidden = m !== "num"; $("filter").hidden = m !== "dino";
+  build();
+}
+$("mNum").onclick = () => setMode("num");
+$("mDino").onclick = () => setMode("dino");
 function build(){
-  const r = range(), w = $("wheel");
-  w.textContent = ""; $("res").textContent = r ? "" : "Введите целые числа: «от» не больше «до»";
+  const r = items(), w = $("wheel");
+  w.textContent = ""; w.className = mode;
+  $("res").textContent = r ? "" : mode === "num" ? "Введите целые числа: «от» не больше «до»" : "Отметьте хотя бы одного динозавра";
   $("spin").disabled = !r;
-  const n = r ? Math.min(r[1], 24) : 8, step = 360 / n;
+  const n = r ? Math.min(r.n, r.max) : 8, step = 360 / n;
   const col = i => n % 2 && i === n - 1 ? "#fff" : i % 2 ? "#7fb2e8" : "#f9bbd3";
   w.style.background = n < 2 ? "#f9bbd3" : `conic-gradient(${Array.from({length:n}, (_, i) => `${col(i)} ${i*step}deg ${(i+1)*step}deg`).join()})`;
-  if(r && r[1] <= 24) for(let i = 0; i < n; i++){
+  if(r && r.n <= r.max) for(let i = 0; i < n; i++){
     const l = document.createElement("span");
-    l.textContent = r[0] + i; l.style.transform = `rotate(${(i + .5) * step}deg)`; w.append(l);
+    l.textContent = r.at(i); l.style.transform = `rotate(${(i + .5) * step}deg)`; w.append(l);
   }
 }
 $("min").oninput = $("max").oninput = () => { if(!busy) build(); };
 $("spin").onclick = () => {
-  const r = range(); if(!r || busy) return;
-  const i = Math.floor(Math.random() * r[1]);
-  const at = r[1] <= 24 ? (i + .5) * 360 / r[1] : Math.random() * 360;
+  const r = items(); if(!r || busy) return;
+  const i = Math.floor(Math.random() * r.n);
+  const at = r.n <= r.max ? (i + .5) * 360 / r.n : Math.random() * 360;
   turn += 1440 + ((360 - at - turn % 360) + 720) % 360;
-  busy = true; $("spin").disabled = $("min").disabled = $("max").disabled = true; $("res").textContent = "";
+  busy = true; lock(true); $("res").textContent = "";
   $("wheel").style.transform = `rotate(${turn}deg)`;
-  setTimeout(() => { busy = false; $("spin").disabled = $("min").disabled = $("max").disabled = false; const p = $("pop"); p.firstChild.textContent = r[0] + i; p.hidden = false; p.focus(); }, 4100);
+  setTimeout(() => { busy = false; lock(false); const p = $("pop"); p.firstChild.textContent = r.at(i); p.hidden = false; p.focus(); }, 4100);
 };
 $("pop").onclick = () => {
   const li = document.createElement("li");
