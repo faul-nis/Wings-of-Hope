@@ -68,12 +68,12 @@ main.sub>:not(nav):not(.on){display:none!important}
 .modes button{border:2px solid transparent}
 .modes button[aria-pressed="false"]{background:transparent;border-color:#f9bbd3;color:#f9bbd3}
 #wheel.dino span{inset:auto;left:50%;top:3%;height:47%;width:1em;margin-left:-.5em;padding:0;writing-mode:vertical-rl;transform-origin:50% 100%;text-align:start;font-size:clamp(.38rem,1.7vw,.55rem);line-height:1;white-space:nowrap}
-#filter{border:2px solid #f9bbd3;border-radius:.9rem;margin:1rem 0 9rem;padding:.6rem;font-size:.8rem;min-width:0}
-#filter label{display:block;padding:.25rem 0;cursor:pointer;overflow-wrap:anywhere}
-#filter .head{font-weight:800;font-size:1rem;color:#f9bbd3}
-#filter .sub{font-weight:800;margin-top:.3rem}
-#filter .one{padding-left:1rem}
-#filter input{accent-color:#f9bbd3}
+.filter{border:2px solid #f9bbd3;border-radius:.9rem;margin:1rem 0 9rem;padding:.6rem;font-size:.8rem;min-width:0}
+.filter label{display:block;padding:.25rem 0;cursor:pointer;overflow-wrap:anywhere}
+.filter .head{font-weight:800;font-size:1rem;color:#f9bbd3}
+.filter .sub{font-weight:800;margin-top:.3rem}
+.filter .one{padding-left:1rem}
+.filter input{accent-color:#f9bbd3}
 #pop span{font-size:clamp(1.6rem,8vw,5rem)}
 #hist{width:9.5rem}
 @media(max-width:600px){.row{flex-direction:column}.row .wheel{flex:none;width:100%}.modes{flex-direction:row;flex-wrap:wrap;justify-content:center}}
@@ -82,12 +82,13 @@ main:has(#rand.on){max-width:none;margin:0;padding-left:1.5rem;padding-right:11r
 .cols{display:flex;gap:2rem;align-items:flex-start}
 .play{flex:none;width:25rem}
 .row .wheel{flex:none;width:17rem}
-#filter:not([hidden]){flex:1;margin:0;display:grid;grid-template-columns:1fr 1fr;gap:0 1rem;align-content:start}
-#filter p{grid-column:1/-1}
+.filter:not([hidden]){flex:1;margin:0;display:grid;grid-template-columns:1fr 1fr;gap:0 1rem;align-content:start}
+.filter p{grid-column:1/-1}
 }
 button,.side a,.home{transition:filter .15s,box-shadow .15s}
 @media(hover:hover){button:not(#pop):not(:disabled):hover,.side .open:hover,.side #join:hover,.home:hover{filter:brightness(1.1);box-shadow:0 0 .8rem #f9bbd3aa}}
 #spin{border-radius:.9rem}
+#wheel.loc span{inset:auto;left:50%;top:3%;height:47%;width:1em;margin-left:-.5em;padding:0;writing-mode:vertical-rl;transform-origin:50% 100%;text-align:start;font-size:clamp(.34rem,1.5vw,.48rem);line-height:1;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -114,13 +115,14 @@ button,.side a,.home{transition:filter .15s,box-shadow .15s}
 <div class="play">
 <div class="row">
 <div class="wheel"><i></i><div id="wheel"></div></div>
-<div class="modes"><button class="close" id="mNum" aria-pressed="true">Числа</button><button class="close" id="mDino" aria-pressed="false">Динозавры</button></div>
+<div class="modes"><button class="close" id="mNum" aria-pressed="true">Числа</button><button class="close" id="mDino" aria-pressed="false">Динозавры</button><button class="close" id="mLoc" aria-pressed="false">Локации</button></div>
 </div>
 <div class="range"><label>От <input id="min" type="number" value="1" step="1"></label><label>До <input id="max" type="number" value="10" step="1"></label></div>
 <div class="t" id="res" role="status" style="text-align:center"></div>
 <p style="text-align:center"><button class="close" id="spin">Крутить</button></p>
 </div>
-<fieldset id="filter" hidden><legend>Кто участвует</legend><p>Снимите галочку, чтобы исключить категорию или одного динозавра.</p></fieldset>
+<fieldset id="filter" class="filter" hidden><legend>Кто участвует</legend><p>Снимите галочку, чтобы исключить категорию или одного динозавра.</p></fieldset>
+<fieldset id="places" class="filter" hidden><legend>Какие локации участвуют</legend><p>Снимите галочку, чтобы исключить карту, категорию или одну локацию.</p></fieldset>
 </div>
 <aside id="hist" hidden><b>История</b><ol reversed></ol></aside>
 </div>
@@ -179,64 +181,74 @@ const DINOS = [
 ["Выживание","Диаблоцератопс,Дриозавр,Галлимим,Майазавра,Пахицефалозавр,Паразауролоф,Трицератопс"],
 ["Прогрессия","Анкилозавр,Авацератопс,Камаразавр,Ородромеус,Пситтакозавр,Пуэртазавр,Шантунгозавр,Стегозавр,Теризинозавр"]]]
 ];
+const PLACES = [
+["Первая карта",[
+["Постройки и ориентиры","Вышка связи (Антенна / Вышка залива),Грузовой док / Порт,Плотина (Дамба),Вольер,Свалка,Шлюз эстуария (Водосброс)"],
+["Озёра и природные точки","Озёра-близнецы,Великие водопады,Скрытый пруд (Скрытое озеро),Талая вода,Пруд залива,Озеро-пончик,Пруд духов,Секретное озеро,Северная река и водопады,Топь (Болото у водопадов),Тройные озёра,Центральное озеро,Болотное озеро,Озеро на плато,Хвойное озеро,Протекающий резервуар (Бак),Болото,Почковидное озеро,Альпийское озеро,Угловое озеро,Озеро в каньоне,Кратерное озеро,Озеро-лужа"]]],
+["Thenyaw Island",[
+["Природные зоны","Вулкан (на северо-западе),Болото,Карстовое лавовое озеро в пещере,Спиральный кратер с прудом,Прибрежный овраг,Обрыв к воде,Трио мес (три столовые горы)"],
+["Постройки и ориентиры","Радиовышка,Радиолачуга,Горная хижина,Хижина-убежище,Насосная станция (Помпа),Маяк"]]]
+];
 let mode = "num";
 function box(parent, text, cls){
   const l = document.createElement("label"), c = document.createElement("input");
   l.className = cls; c.type = "checkbox"; c.checked = true; l.append(c, " " + text); parent.append(l);
   return c;
 }
-DINOS.forEach(([type, groups]) => {
-  const t = document.createElement("div"); t.className = "type"; $("filter").append(t);
+[["filter", DINOS], ["places", PLACES]].forEach(([id, data]) => data.forEach(([type, groups]) => {
+  const t = document.createElement("div"); t.className = "type"; $(id).append(t);
   box(t, type, "head");
   groups.forEach(([name, list]) => {
     const g = document.createElement("div"); g.className = "group"; t.append(g);
     box(g, name, "sub");
     list.split(",").forEach(d => { box(g, d, "one").value = d; });
   });
-});
+}));
 function sync(){
-  document.querySelectorAll("#filter .group, #filter .type").forEach(g => {
+  document.querySelectorAll(".filter .group, .filter .type").forEach(g => {
     const head = g.querySelector("input"), all = [...g.querySelectorAll(".one input")], n = all.filter(c => c.checked).length;
     head.checked = n === all.length; head.indeterminate = n > 0 && n < all.length;
   });
 }
-$("filter").onchange = e => {
+$("filter").onchange = $("places").onchange = e => {
   const l = e.target.parentElement;
   if(l.className !== "one") l.parentElement.querySelectorAll("input").forEach(c => c.checked = e.target.checked);
   sync(); build();
 };
 function items(){
-  if(mode === "dino"){
-    const a = [...document.querySelectorAll("#filter .one input:checked")].map(c => c.value);
-    return a.length ? {n:a.length, max:31, at:i => a[i]} : null;
+  if(mode !== "num"){
+    const a = [...$(mode === "dino" ? "filter" : "places").querySelectorAll(".one input:checked")].map(c => c.value);
+    return a.length ? {n:a.length, max:50, at:i => a[i]} : null;
   }
   const r = range();
   return r ? {n:r[1], max:24, at:i => r[0] + i} : null;
 }
 function lock(on){
-  ["spin","min","max","filter","mNum","mDino"].forEach(id => $(id).disabled = on);
-  $("filter").querySelectorAll("input").forEach(c => c.disabled = on);
+  ["spin","min","max","mNum","mDino","mLoc"].forEach(id => $(id).disabled = on);
+  document.querySelectorAll(".filter input").forEach(c => c.disabled = on);
 }
 function setMode(m){
   if(busy) return;
   mode = m;
-  $("mNum").setAttribute("aria-pressed", m === "num"); $("mDino").setAttribute("aria-pressed", m === "dino");
-  document.querySelector(".range").hidden = m !== "num"; $("filter").hidden = m !== "dino";
+  $("mNum").setAttribute("aria-pressed", m === "num"); $("mDino").setAttribute("aria-pressed", m === "dino"); $("mLoc").setAttribute("aria-pressed", m === "loc");
+  document.querySelector(".range").hidden = m !== "num"; $("filter").hidden = m !== "dino"; $("places").hidden = m !== "loc";
   build();
 }
 $("mNum").onclick = () => setMode("num");
 $("mDino").onclick = () => setMode("dino");
+$("mLoc").onclick = () => setMode("loc");
 function build(){
   const r = items(), w = $("wheel");
   w.textContent = ""; w.className = mode;
-  $("res").textContent = r ? "" : mode === "num" ? "Введите целые числа: «от» не больше «до»" : "Отметьте хотя бы одного динозавра";
+  $("res").textContent = r ? "" : mode === "num" ? "Введите целые числа: «от» не больше «до»" : mode === "dino" ? "Отметьте хотя бы одного динозавра" : "Отметьте хотя бы одну локацию";
   $("spin").disabled = !r;
   const n = r ? Math.min(r.n, r.max) : 8, step = 360 / n;
   const col = i => n % 2 && i === n - 1 ? "#fff" : i % 2 ? "#7fb2e8" : "#f9bbd3";
   w.style.background = n < 2 ? "#f9bbd3" : `conic-gradient(${Array.from({length:n}, (_, i) => `${col(i)} ${i*step}deg ${(i+1)*step}deg`).join()})`;
   if(r && r.n <= r.max) for(let i = 0; i < n; i++){
     const l = document.createElement("span");
-    l.textContent = r.at(i); l.style.transform = `rotate(${(i + .5) * step}deg)`; w.append(l);
+    const name = String(r.at(i)), short = name.split(" (")[0];
+    l.textContent = mode === "loc" && short.length > 18 ? short.slice(0, 17) + "…" : name === short || mode !== "loc" ? name : short; l.style.transform = `rotate(${(i + .5) * step}deg)`; w.append(l);
   }
 }
 $("min").oninput = $("max").oninput = () => { if(!busy) build(); };
